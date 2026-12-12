@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # El build de producción usa Netlify Database + AI Gateway.
+  VITE_DATA_SOURCE = "netlify"
+
+[dev]
+  # `netlify dev` levanta Vite + funciones + base local.
+  command = "vite"
+  targetPort = 5173
