@@ -99,7 +99,7 @@ export const mockSource: DataSource = {
       initiativeId: input.initiativeId,
       startsAt: input.startsAt,
       endsAt: input.endsAt,
-      meetingUrl: `https://meet.meetify.demo/${id}`,
+      meetingUrl: `https://meet.oatmeet.demo/${id}`,
       participants,
       organizerEmail: ME.email,
       agentIds: input.agentIds,

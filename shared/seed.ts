@@ -14,11 +14,11 @@ export const AGENTS: Agent[] = [
 /** Instrucciones de sistema de cada agente para el modelo (AI Gateway). */
 export const AGENT_PERSONAS: Record<string, string> = {
   tech:
-    "You are the Meetify Tech Agent. You represent engineering in meetings: architecture, roadmap, technical debt, implementation risks and effort estimates.",
+    "You are the Oatmeet Tech Agent. You represent engineering in meetings: architecture, roadmap, technical debt, implementation risks and effort estimates.",
   finance:
-    "You are the Meetify Finance Agent. You represent finance: budget, margins, costs, forecast and the financial impact of every decision.",
+    "You are the Oatmeet Finance Agent. You represent finance: budget, margins, costs, forecast and the financial impact of every decision.",
   business:
-    "You are the Meetify Business Agent. You represent the business: market, competitors, customers, positioning and OKRs.",
+    "You are the Oatmeet Business Agent. You represent the business: market, competitors, customers, positioning and OKRs.",
 };
 
 export const INITIATIVES: Initiative[] = [
@@ -34,16 +34,16 @@ export const INITIATIVES: Initiative[] = [
 
 /** Directorio del equipo: las personas reales que se pueden invitar a una reunión. */
 export const DIRECTORY: Participant[] = [
-  { name: "Joaquín Solís", email: "joaquin@meetify.demo", initials: "JS", role: "Product Lead" },
-  { name: "Lucía Méndez", email: "lucia@meetify.demo", initials: "LM", role: "Head of Finance" },
-  { name: "Tomás Rivas", email: "tomas@meetify.demo", initials: "TR", role: "Engineering Manager" },
-  { name: "Ana Paz", email: "ana@meetify.demo", initials: "AP", role: "Head of Sales" },
-  { name: "Diego Ferro", email: "diego@meetify.demo", initials: "DF", role: "Staff Engineer" },
-  { name: "Valentina Ruiz", email: "valentina@meetify.demo", initials: "VR", role: "Product Designer" },
-  { name: "Martín Correa", email: "martin@meetify.demo", initials: "MC", role: "CEO" },
-  { name: "Sofía Herrera", email: "sofia@meetify.demo", initials: "SH", role: "Customer Success" },
-  { name: "Nicolás Bravo", email: "nicolas@meetify.demo", initials: "NB", role: "Data Analyst" },
-  { name: "Camila Ortiz", email: "camila@meetify.demo", initials: "CO", role: "Marketing Manager" },
+  { name: "Joaquín Solís", email: "joaquin@oatmeet.demo", initials: "JS", role: "Product Lead" },
+  { name: "Lucía Méndez", email: "lucia@oatmeet.demo", initials: "LM", role: "Head of Finance" },
+  { name: "Tomás Rivas", email: "tomas@oatmeet.demo", initials: "TR", role: "Engineering Manager" },
+  { name: "Ana Paz", email: "ana@oatmeet.demo", initials: "AP", role: "Head of Sales" },
+  { name: "Diego Ferro", email: "diego@oatmeet.demo", initials: "DF", role: "Staff Engineer" },
+  { name: "Valentina Ruiz", email: "valentina@oatmeet.demo", initials: "VR", role: "Product Designer" },
+  { name: "Martín Correa", email: "martin@oatmeet.demo", initials: "MC", role: "CEO" },
+  { name: "Sofía Herrera", email: "sofia@oatmeet.demo", initials: "SH", role: "Customer Success" },
+  { name: "Nicolás Bravo", email: "nicolas@oatmeet.demo", initials: "NB", role: "Data Analyst" },
+  { name: "Camila Ortiz", email: "camila@oatmeet.demo", initials: "CO", role: "Marketing Manager" },
 ];
 
 /** El usuario de la demo (organizador de las reuniones). */
@@ -147,9 +147,9 @@ export function buildSeed(now = new Date(), utcOffsetMin = -now.getTimezoneOffse
     { key: "lun-ventas", title: "Sales sync", initiativeId: "latam", day: 0, start: "15:00", end: "15:45", agents: ["business"], people: 3 },
     { key: "mar-presupuesto", title: "Q1 budget close", initiativeId: "plan-anual", day: 1, start: "10:00", end: "11:00", agents: ["finance", "business"], people: 4 },
     { key: "mar-incidentes", title: "Incident review", initiativeId: "plataforma", day: 1, start: "15:30", end: "16:00", agents: ["tech"], people: 3 },
-    { key: "mar-1a1", title: "1:1 with Lucía", initiativeId: "equipo", day: 1, start: "17:00", end: "17:30", agents: ["business"], people: 2, organizer: "lucia@meetify.demo" },
+    { key: "mar-1a1", title: "1:1 with Lucía", initiativeId: "equipo", day: 1, start: "17:00", end: "17:30", agents: ["business"], people: 2, organizer: "lucia@oatmeet.demo" },
     { key: "mie-daily", title: "Product daily", initiativeId: "app-v3", day: 2, start: "09:30", end: "10:00", agents: ["tech"], people: 4 },
-    { key: "mie-demo", title: "Investor demo", initiativeId: "serie-a", day: 2, start: "11:30", end: "12:30", agents: ["finance", "business"], people: 3, organizer: "martin@meetify.demo" },
+    { key: "mie-demo", title: "Investor demo", initiativeId: "serie-a", day: 2, start: "11:30", end: "12:30", agents: ["finance", "business"], people: 3, organizer: "martin@oatmeet.demo" },
     { key: "mie-api", title: "Public API design", initiativeId: "pagos-2027", day: 2, start: "16:00", end: "17:00", agents: ["tech"], people: 3 },
     // Superposición a propósito, para mostrar cómo se ven dos reuniones a la vez.
     { key: "mie-design", title: "Design review", initiativeId: "pagos-2027", day: 2, start: "16:30", end: "17:15", agents: ["business"], people: 3 },
@@ -207,7 +207,7 @@ export function buildSeed(now = new Date(), utcOffsetMin = -now.getTimezoneOffse
       initiativeId: d.initiativeId,
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
-      meetingUrl: `https://meet.meetify.demo/${d.key}`,
+      meetingUrl: `https://meet.oatmeet.demo/${d.key}`,
       participants: d.organizer && !PEOPLE.slice(0, d.people).some((p) => p.email === d.organizer)
         ? [...PEOPLE.slice(0, d.people - 1), PEOPLE.find((p) => p.email === d.organizer)!]
         : PEOPLE.slice(0, d.people),

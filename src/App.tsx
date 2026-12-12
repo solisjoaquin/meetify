@@ -86,7 +86,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <Logo /> Meetify
+          <Logo /> Oatmeet
           <span className={`mode-pill${data.kind === "netlify" ? " live" : ""}`} title="Data source (VITE_DATA_SOURCE)">
             {data.kind === "netlify" ? "Netlify" : "Demo mode"}
           </span>

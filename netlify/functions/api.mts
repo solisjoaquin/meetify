@@ -1,4 +1,4 @@
-// API de Meetify: una sola función de Netlify con un router chico.
+// API de Oatmeet: una sola función de Netlify con un router chico.
 //
 //   GET    /api/health
 //   GET    /api/people

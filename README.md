@@ -1,4 +1,5 @@
-# Meetify
+# Oatmeet
+> **Nota:** este proyecto antes se llamaba **Meetify**. Cambió a **Oatmeet** porque ese nombre ya estaba en uso. Si ves referencias a "meetify" (por ejemplo, en el nombre del repositorio o de la primera migración), se trata del mismo proyecto.
 
 Reuniones de la semana con **agentes** (Tech, Finanzas, Business) que llevan el contexto de cada iniciativa, preparan puntos previos, responden preguntas, redactan la minuta y resumen la iniciativa.
 

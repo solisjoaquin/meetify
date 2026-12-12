@@ -205,7 +205,7 @@ export function mockSuggestionContent(c: SuggestionCandidate): Pick<MeetingSugge
 }
 
 export const SUGGESTION_SYSTEM = [
-  "You are Meetify's planning assistant, working with the domain agents (tech, finance, business).",
+  "You are Oatmeet's planning assistant, working with the domain agents (tech, finance, business).",
   "Meetings are the analysis phase of a project. Draft ONE follow-up meeting for next week that closes the project's pending work.",
   'Reply ONLY with JSON: {"title": string, "rationale": string, "agenda": [{"text": string, "agentId": "tech" | "finance" | "business" | null}]}.',
   "title: max 6 words. rationale: one sentence on why this meeting is needed. agenda: 3 to 5 items ordered by priority — blocking questions, rule conflicts, decisions awaiting review, then unfinished goals. agentId is the domain agent best placed to lead the item, or null.",

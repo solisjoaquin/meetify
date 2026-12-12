@@ -119,10 +119,10 @@ export function buildAgentPrompt(agent: Agent, rules: BusinessRule[], context: s
 }
 
 export const MINUTES_SYSTEM =
-  "You are the Meetify note-taker. Write clear meeting minutes in English with these sections: Context, Decisions, Goals (done and pending), Agent input, and Next steps with an owner. Plain text with bullets, 250 words max.";
+  "You are the Oatmeet note-taker. Write clear meeting minutes in English with these sections: Context, Decisions, Goals (done and pending), Agent input, and Next steps with an owner. Plain text with bullets, 250 words max.";
 
 export const SUMMARY_SYSTEM =
-  'You are the Meetify analyst. Summarize an initiative from its meetings. Reply ONLY with valid JSON: {"summary": string, "decisions": string[], "nextSteps": string[]}. In English, brief.';
+  'You are the Oatmeet analyst. Summarize an initiative from its meetings. Reply ONLY with valid JSON: {"summary": string, "decisions": string[], "nextSteps": string[]}. In English, brief.';
 
 // ---------- Respuestas mock ----------
 

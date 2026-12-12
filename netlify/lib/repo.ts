@@ -219,7 +219,7 @@ export async function createMeeting(input: NewMeetingInput): Promise<string> {
     await client.query(
       `INSERT INTO meetings (id, title, initiative_id, starts_at, ends_at, meeting_url, participants, organizer_email)
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
-      [meetingId, input.title, input.initiativeId, input.startsAt, input.endsAt, `https://meet.meetify.demo/${meetingId}`, JSON.stringify(participants), ME.email],
+      [meetingId, input.title, input.initiativeId, input.startsAt, input.endsAt, `https://meet.oatmeet.demo/${meetingId}`, JSON.stringify(participants), ME.email],
     );
     // Los invitados nuevos quedan en el directorio para la próxima vez.
     for (const p of participants)
