@@ -1,8 +1,10 @@
 // Lógica del calendario: horario visible, posición de cada reunión y superposiciones.
 
-export const DAY_START = 8; // 08:00
-export const DAY_END = 20; // 20:00
+export const DAY_START = 0; // 00:00
+export const DAY_END = 24; // 24:00 (el día completo)
 export const HOUR_PX = 60;
+/** Hora a la que se posiciona la vista cuando no se muestra el día de hoy. */
+export const SCROLL_TO_HOUR = 8;
 
 interface Timed {
   id: string;

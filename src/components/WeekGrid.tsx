@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Agent, MeetingSummary } from "../../shared/types";
-import { DAY_END, DAY_START, HOUR_PX, layoutDay, minutesOfDay, verticalBox } from "../lib/calendar";
+import { DAY_END, DAY_START, HOUR_PX, SCROLL_TO_HOUR, layoutDay, minutesOfDay, verticalBox } from "../lib/calendar";
 import { DAY_SHORT, addDays, plural, range, sameDay, time } from "../lib/format";
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
   onOpen: (id: string) => void;
 }
 
-const HOURS = Array.from({ length: DAY_END - DAY_START + 1 }, (_, i) => DAY_START + i);
+const HOURS = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i);
 
 export function WeekGrid({ monday, meetings, agents, now, query, onOpen }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -24,11 +24,11 @@ export function WeekGrid({ monday, meetings, agents, now, query, onOpen }: Props
   const nowVisible = showsToday && nowMin >= DAY_START * 60 && nowMin <= DAY_END * 60;
   const nowTop = ((nowMin - DAY_START * 60) / 60) * HOUR_PX;
 
-  // Al abrir la semana actual, centrar la vista cerca de la hora actual.
+  // Semana actual: centrar cerca de la hora actual. Otras semanas: arrancar a las 08:00.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTop = nowVisible ? Math.max(0, nowTop - el.clientHeight / 3) : 0;
+    el.scrollTop = nowVisible ? Math.max(0, nowTop - el.clientHeight / 3) : (SCROLL_TO_HOUR - DAY_START) * HOUR_PX;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [+monday]);
 

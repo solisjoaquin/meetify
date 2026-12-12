@@ -27,12 +27,15 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 const at = (day: Date, hhmm: string) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), ...(hhmm.split(":").map(Number) as [number, number]));
 
+/** Último minuto válido para terminar una reunión (las reuniones no cruzan la medianoche). */
+const LAST_MINUTE = Math.min(DAY_END * 60, 24 * 60 - 1);
+
 /** Primer hueco razonable: la próxima media hora de hoy, o el próximo día hábil a las 09:00. */
 function defaultSlot(now: Date) {
   let day = startOfDay(now);
   let start = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30;
-  if (start < DAY_START * 60) start = 9 * 60;
-  if (isWeekend(day) || start > DAY_END * 60 - 30) {
+  if (start < DAY_START * 60) start = DAY_START * 60;
+  if (isWeekend(day) || start + 30 > LAST_MINUTE) {
     do day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
     while (isWeekend(day));
     start = 9 * 60;
@@ -79,8 +82,8 @@ export function NewMeetingModal({ now, agents, initiatives, onClose, onCreated, 
       ? "Choose a start and end time."
       : endsAt <= startsAt
         ? "End time must be after the start time."
-        : toMin(start) < DAY_START * 60 || toMin(end) > DAY_END * 60
-          ? `Meetings must be between ${pad(DAY_START)}:00 and ${DAY_END}:00.`
+        : toMin(start) < DAY_START * 60 || toMin(end) > LAST_MINUTE
+          ? `Meetings must start and end on the same day (${pad(DAY_START)}:00–${toHHMM(LAST_MINUTE)}).`
           : startsAt < now
             ? "That start time has already passed."
             : null;
@@ -94,7 +97,7 @@ export function NewMeetingModal({ now, agents, initiatives, onClose, onCreated, 
   function changeStart(value: string) {
     const duration = toMin(end) - toMin(start);
     setStart(value);
-    if (value && duration > 0) setEnd(toHHMM(Math.min(toMin(value) + duration, 23 * 60 + 59)));
+    if (value && duration > 0) setEnd(toHHMM(Math.min(toMin(value) + duration, LAST_MINUTE)));
   }
 
   async function submit(e: React.FormEvent) {
@@ -146,12 +149,12 @@ export function NewMeetingModal({ now, agents, initiatives, onClose, onCreated, 
               </div>
               <label className="field">
                 Start
-                <input type="time" step={900} min={`${pad(DAY_START)}:00`} max={`${DAY_END}:00`} value={start}
+                <input type="time" step={900} min={`${pad(DAY_START)}:00`} max={toHHMM(LAST_MINUTE)} value={start}
                   onChange={(e) => changeStart(e.target.value)} aria-invalid={!!timeError} className={timeError ? "invalid" : ""} />
               </label>
               <label className="field">
                 End
-                <input type="time" step={900} min={`${pad(DAY_START)}:00`} max={`${DAY_END}:00`} value={end}
+                <input type="time" step={900} min={`${pad(DAY_START)}:00`} max={toHHMM(LAST_MINUTE)} value={end}
                   onChange={(e) => setEnd(e.target.value)} aria-invalid={!!timeError} className={timeError ? "invalid" : ""} />
               </label>
             </div>
