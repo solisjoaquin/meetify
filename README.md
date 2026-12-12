@@ -59,6 +59,17 @@ Proyecto (initiative) ──► Definición ──[filtro]──► Plan ──�
 - **Reglas de ejemplo**: están en `shared/rules.ts`. Algunas traen un chequeo simple que detecta conflictos sin IA. Con el AI Gateway activo, el agente de cada dominio además revisa con el modelo, y se combinan los dos resultados.
 - **En esta etapa:** Plan y Action quedan fuera de la demo. Una vez en planificación, los cambios deberían volver a la definición como pedidos de cambio.
 
+## Reuniones sugeridas para la semana próxima
+
+Cuando una semana termina con trabajo pendiente, los agentes sugieren un follow-up por proyecto para la semana siguiente. Las sugerencias se ven distintas en el calendario: borde punteado, fondo rayado y la etiqueta *Suggested*. Desde la semana actual hay un aviso que lleva a ellas.
+
+- **Pendientes que cuentan**: preguntas abiertas, decisiones con conflicto, decisiones sin revisar y goals sin cumplir de reuniones que ya terminaron.
+- **Horario**: el mismo día y hora que la última reunión del proyecto esa semana, con una duración de hasta 1 hora. Si choca, se corre al siguiente hueco libre entre las 08:00 y las 20:00, sin salir de esa semana.
+- **Contenido**: con el AI Gateway activo, título, motivo y agenda los redactan los agentes, indicando quién lleva cada punto. Sin IA se arman con plantillas.
+- **Confirmar u omitir**: decide el organizador de la reunión de origen. Al confirmar, se crea la reunión con la agenda como goals y los pendientes como puntos previos de cada agente. Una sugerencia confirmada u omitida no vuelve a aparecer esa semana.
+- **Sin duplicados**: si el proyecto ya tiene una reunión la semana próxima, no se sugiere otra.
+- **Sin regenerar de más**: en modo Netlify las sugerencias se guardan con una firma de sus pendientes. Mientras los pendientes no cambien, se reutiliza el contenido y no se vuelve a llamar al modelo.
+
 ## Arquitectura
 
 ```
@@ -68,6 +79,7 @@ shared/                 código común a frontend y backend
   brain.ts              prompts para la IA + respuestas mock
   rules.ts              reglas de negocio de ejemplo + chequeo de conflictos sin IA
   definition.ts         filtro "listo para planificar" + propuestas mock de los agentes
+  suggestions.ts        reuniones sugeridas: pendientes, horario, plantillas y prompt
   store.ts              helpers del modo mock
 src/
   data/source.ts        interfaz DataSource: lo ÚNICO que usa la UI
@@ -129,6 +141,10 @@ Si el Gateway falla o no está activo, los agentes responden con el mock. La dem
 | POST | `/api/decisions/:id/review` | aprobar o descartar (organizador de la reunión) |
 | POST | `/api/meetings/:id/questions` | agregar pregunta abierta |
 | POST | `/api/questions/:id/resolve` | resolver pregunta (organizador) |
+| GET | `/api/meetings/:id/agents/:agentId/context` | vista previa del contexto del agente |
+| GET | `/api/suggestions?week=&tz=` | reuniones sugeridas para la semana próxima |
+| POST | `/api/suggestions/:id/confirm` | confirmar: crea la reunión (organizador) |
+| POST | `/api/suggestions/:id/dismiss` | omitir: no vuelve a sugerirse (organizador) |
 
 ## Costos y límites
 

@@ -112,6 +112,7 @@ export interface NewMeetingInput {
   agentIds: AgentId[];
   participants: Participant[];
   objectives: string[];
+  prep?: { agentId: AgentId | null; text: string }[]; // puntos previos (p. ej. al confirmar una sugerencia)
 }
 
 // ---------- Definición (fase de análisis del proyecto) ----------
@@ -200,4 +201,46 @@ export interface Definition {
   questions: OpenQuestion[];
   agentIds: AgentId[]; // dominios involucrados (agentes de sus reuniones)
   readiness: Readiness;
+}
+
+// ---------- Reuniones sugeridas ----------
+// Al terminar la semana, los agentes sugieren un follow-up por proyecto para la
+// semana próxima, armado con los puntos que quedaron pendientes.
+
+export type PendingKind = "question" | "conflict" | "decision" | "goal";
+
+export interface PendingItem {
+  kind: PendingKind;
+  text: string;
+  sourceMeetingId: string | null;
+  sourceMeetingTitle: string | null;
+  agentId: AgentId | null; // agente que lo levantó o al que le toca
+  blocking?: boolean;
+  ruleIds?: string[];
+}
+
+export interface SuggestionAgendaItem {
+  text: string;
+  agentId: AgentId | null; // agente que lleva ese punto
+}
+
+export interface MeetingSuggestion {
+  id: string;
+  initiativeId: string;
+  initiativeName: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  shifted: boolean; // se corrió del horario original porque chocaba
+  originMeetingId: string;
+  originTitle: string;
+  originStartsAt: string;
+  basedOn: string[]; // reuniones de la semana con pendientes
+  organizerEmail: string;
+  participants: Participant[];
+  agentIds: AgentId[];
+  agenda: SuggestionAgendaItem[];
+  pending: PendingItem[];
+  rationale: string;
+  source: "ai" | "mock";
 }

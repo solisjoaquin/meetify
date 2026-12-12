@@ -11,9 +11,11 @@ interface Props {
   onAssign: (agentId: string, meetingId: string) => void;
   ruleCount: (agentId: string) => number;
   onShowRules: (agentId: string) => void;
+  suggestionCount: number;
+  onShowSuggestions: () => void;
 }
 
-export function Sidebar({ agents, meetings, now, onOpen, onAssign, ruleCount, onShowRules }: Props) {
+export function Sidebar({ agents, meetings, now, onOpen, onAssign, ruleCount, onShowRules, suggestionCount, onShowSuggestions }: Props) {
   const today = meetings.filter((m) => sameDay(new Date(m.startsAt), now));
   const done = today.filter((m) => new Date(m.endsAt) <= now);
   const next = today.find((m) => new Date(m.endsAt) > now);
@@ -71,9 +73,15 @@ export function Sidebar({ agents, meetings, now, onOpen, onAssign, ruleCount, on
         ))}
       </section>
 
-      {feed.length > 0 && (
+      {(feed.length > 0 || suggestionCount > 0) && (
         <section className="actions-feed">
           <span className="eyebrow">From your agents</span>
+          {suggestionCount > 0 && (
+            <button className="feed-item" onClick={onShowSuggestions}>
+              <i className="dot" style={{ background: "transparent", border: "1.5px dashed #1F5E45" }} />
+              <span>{suggestionCount} {suggestionCount === 1 ? "meeting suggested" : "meetings suggested"} for next week from pending work</span>
+            </button>
+          )}
           {feed.map((f, i) => (
             <button key={i} className="feed-item" onClick={() => onOpen(f.meetingId)}>
               <i className="dot" style={{ background: f.color }} />

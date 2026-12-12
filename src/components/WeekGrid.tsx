@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Agent, MeetingSummary } from "../../shared/types";
+import type { Agent, MeetingSuggestion, MeetingSummary } from "../../shared/types";
+import { Spark } from "./Icons";
 import { DAY_END, DAY_START, HOUR_PX, SCROLL_TO_HOUR, layoutDay, minutesOfDay, verticalBox } from "../lib/calendar";
 import { DAY_SHORT, addDays, plural, range, sameDay, time } from "../lib/format";
 
@@ -10,11 +11,13 @@ interface Props {
   now: Date;
   query: string;
   onOpen: (id: string) => void;
+  suggestions?: MeetingSuggestion[]; // reuniones sugeridas (solo en la semana próxima)
+  onOpenSuggestion?: (id: string) => void;
 }
 
 const HOURS = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i);
 
-export function WeekGrid({ monday, meetings, agents, now, query, onOpen }: Props) {
+export function WeekGrid({ monday, meetings, agents, now, query, onOpen, suggestions = [], onOpenSuggestion }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const q = query.trim().toLowerCase();
   const days = DAY_SHORT.map((label, i) => ({ label, date: addDays(monday, i) }));
@@ -60,7 +63,8 @@ export function WeekGrid({ monday, meetings, agents, now, query, onOpen }: Props
           {days.map(({ label, date }) => {
             const isToday = sameDay(date, now);
             const list = (meetings ?? []).filter((m) => sameDay(new Date(m.startsAt), date));
-            const layout = layoutDay(list);
+            const sugList = suggestions.filter((sg) => sameDay(new Date(sg.startsAt), date));
+            const layout = layoutDay([...list, ...sugList]);
             return (
               <section key={label} className={`cal-day${isToday ? " today" : ""}`} aria-label={`${label} ${date.getDate()}`}>
                 {meetings === null && <div className="skeleton" style={{ position: "absolute", top: HOUR_PX * 1.5, left: 6, right: 6, height: HOUR_PX }} />}
@@ -98,6 +102,35 @@ export function WeekGrid({ monday, meetings, agents, now, query, onOpen }: Props
                           </span>
                           <span className="ev-title" style={{ WebkitLineClamp: height >= 72 ? 2 : 1 }}>{m.title}</span>
                           {size === "md" && cols === 1 && <span className="ev-foot">{foot}</span>}
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {sugList.map((sg) => {
+                  const { top, height } = verticalBox(sg);
+                  const { col, cols } = layout.get(sg.id) ?? { col: 0, cols: 1 };
+                  const match = !q || sg.title.toLowerCase().includes(q) || sg.initiativeName.toLowerCase().includes(q);
+                  const size = height < 40 ? "xs" : height < 85 ? "sm" : "md";
+                  return (
+                    <button
+                      key={sg.id}
+                      className={`ev ev-${size} suggested${match ? "" : " dim"}`}
+                      style={{ top: top + 1, height: height - 2, left: `calc(${(col / cols) * 100}% + 4px)`, width: `calc(${100 / cols}% - 7px)` }}
+                      title={`Suggested: ${sg.title}\n${range(sg.startsAt, sg.endsAt)} · ${sg.pending.length} pending items from ${sg.basedOn.join(", ")}`}
+                      onClick={() => onOpenSuggestion?.(sg.id)}
+                    >
+                      {size === "xs" ? (
+                        <span className="ev-line"><Spark color="#1F5E45" /> <span className="ev-title">{sg.title}</span></span>
+                      ) : (
+                        <>
+                          <span className="ev-row">
+                            <span className="ev-time"><span className="sug-label"><Spark color="#1F5E45" /> Suggested</span> · {time(sg.startsAt)}</span>
+                            {cols === 1 && <Dots ids={sg.agentIds} agents={agents} />}
+                          </span>
+                          <span className="ev-title" style={{ WebkitLineClamp: height >= 72 ? 2 : 1 }}>{sg.title}</span>
+                          {size === "md" && cols === 1 && <span className="ev-foot">{sg.pending.length} pending · {sg.initiativeName}</span>}
                         </>
                       )}
                     </button>

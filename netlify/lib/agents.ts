@@ -16,8 +16,16 @@ import {
 import { mockProposal, stripCitations } from "../../shared/definition";
 import { checkHeuristics, ruleRef, rulesFor, toPublicRule } from "../../shared/rules";
 import { ME } from "../../shared/seed";
-import type { AgentTrace, Decision, InitiativeSummary, MeetingDetail, QA, RuleConflict } from "../../shared/types";
-import { aiEnabled, complete, model } from "./ai";
+import {
+  SUGGESTION_SYSTEM,
+  buildCandidates,
+  mockSuggestionContent,
+  parseSuggestionContent,
+  prepFromPending,
+  suggestionPrompt,
+} from "../../shared/suggestions";
+import type { AgentTrace, Decision, InitiativeSummary, MeetingDetail, MeetingSuggestion, QA, RuleConflict } from "../../shared/types";
+import { aiEnabled, complete, env, model } from "./ai";
 import * as repo from "./repo";
 
 /** Todo lo que un agente necesita como contexto: definición del proyecto, reunión, minutas previas y reglas. */
@@ -210,4 +218,91 @@ export async function proposeByAgent(meeting: MeetingDetail, agentId: string): P
     rules: proposal.rules,
     conflicts: await checkConflicts(proposal.text),
   });
+}
+
+// ---------- Reuniones sugeridas ----------
+
+const DAY = 86400000;
+
+/**
+ * Sugerencias para la semana que empieza en `weekStart` (lunes, hora local del usuario),
+ * a partir de los pendientes de la semana anterior. Solo para la semana próxima.
+ */
+export async function suggestionsForWeek(weekStart: Date, utcOffsetMin: number): Promise<MeetingSuggestion[]> {
+  const now = new Date();
+  if (weekStart.getTime() <= now.getTime() || weekStart.getTime() - now.getTime() > 7 * DAY) return [];
+  const weekKey = new Date(weekStart.getTime() + utcOffsetMin * 60000).toISOString().slice(0, 10);
+  const currentStart = new Date(weekStart.getTime() - 7 * DAY);
+  const weekEnd = new Date(weekStart.getTime() + 7 * DAY);
+
+  const [currentWeek, nextWeek, rows, agents, rules] = await Promise.all([
+    repo.meetingsWithItems(currentStart, weekStart),
+    repo.meetingsWithItems(weekStart, weekEnd),
+    repo.listSuggestionRows(weekKey),
+    repo.listAgents(),
+    repo.listRules(),
+  ]);
+  const projectIds = [...new Set(currentWeek.map((m) => m.initiativeId))];
+  const definitions = (await Promise.all(projectIds.map((id) => repo.getDefinition(id)))).filter((d): d is NonNullable<typeof d> => !!d);
+
+  const candidates = buildCandidates({
+    weekKey,
+    currentWeek,
+    nextWeek,
+    projects: definitions.map((d) => ({ initiative: d.initiative, decisions: d.decisions, questions: d.questions })),
+    rules,
+    now,
+    timeZone: env("APP_TIMEZONE") || "America/Argentina/Cordoba",
+  });
+
+  const results = await Promise.all(
+    candidates.map(async ({ signature, ...c }): Promise<MeetingSuggestion | null> => {
+      const saved = rows.find((r) => r.id === c.id);
+      if (saved && saved.status !== "suggested") return null; // ya confirmada u omitida
+      if (saved && saved.signature === signature) return saved.payload; // sin cambios: no se regenera
+
+      let content = mockSuggestionContent({ ...c, signature });
+      if (aiEnabled()) {
+        try {
+          const project = definitions.find((d) => d.initiative.id === c.initiativeId)!.initiative;
+          const raw = await complete(SUGGESTION_SYSTEM, suggestionPrompt({ ...c, signature }, project, agents), 500);
+          const parsed = parseSuggestionContent(raw, agents.map((a) => a.id));
+          if (parsed) content = { ...parsed, source: "ai" };
+        } catch (e) {
+          console.error(`AI error (suggestion ${c.initiativeId}):`, e);
+        }
+      }
+      const suggestion: MeetingSuggestion = { ...c, ...content };
+      await repo.saveSuggestion(suggestion, weekKey, signature);
+      return suggestion;
+    }),
+  );
+  return results.filter((s): s is MeetingSuggestion => !!s).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** El organizador confirma: se crea la reunión con la agenda y los pendientes como puntos previos. */
+export async function confirmSuggestion(id: string): Promise<MeetingDetail> {
+  const row = await repo.getSuggestionRow(id);
+  if (!row || row.status !== "suggested") throw new Error("This suggestion is no longer available");
+  const s = row.payload;
+  if (s.organizerEmail !== currentUser().email) throw new Error("Only the organizer can confirm this meeting");
+  const meetingId = await repo.createMeeting({
+    title: s.title,
+    initiativeId: s.initiativeId,
+    startsAt: s.startsAt,
+    endsAt: s.endsAt,
+    agentIds: s.agentIds,
+    participants: s.participants,
+    objectives: s.agenda.map((a) => a.text),
+    prep: prepFromPending(s.pending),
+  });
+  await repo.decideSuggestion(id, "confirmed", currentUser().name, meetingId);
+  return (await repo.getMeeting(meetingId))!;
+}
+
+export async function dismissSuggestion(id: string): Promise<void> {
+  const row = await repo.getSuggestionRow(id);
+  if (!row) throw new Error("Suggestion not found");
+  if (row.payload.organizerEmail !== currentUser().email) throw new Error("Only the organizer can skip this meeting");
+  await repo.decideSuggestion(id, "dismissed", currentUser().name, null);
 }

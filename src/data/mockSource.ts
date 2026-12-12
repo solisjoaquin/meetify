@@ -4,13 +4,19 @@
 import { buildAgentPrompt, meetingContext, mockAnswer, mockMinutes, mockSummary } from "../../shared/brain";
 import { mockProposal } from "../../shared/definition";
 import { checkHeuristics, toPublicRule } from "../../shared/rules";
-import { DIRECTORY, ME, buildSeed, type SeedStore, type StoredDefinition, type StoredMeeting } from "../../shared/seed";
-import type { Decision, Participant } from "../../shared/types";
+import { DIRECTORY, ME, buildSeed, startOfWeek, type SeedStore, type StoredDefinition, type StoredMeeting } from "../../shared/seed";
+import { buildCandidates, mockSuggestionContent, prepFromPending } from "../../shared/suggestions";
+import type { Decision, MeetingSuggestion, Participant } from "../../shared/types";
 import { toDefinition, toDetail, toSummary } from "../../shared/store";
 import type { DataSource } from "./source";
 
 let store: SeedStore = buildSeed();
 let people: Participant[] = [...DIRECTORY]; // directorio + invitados agregados por email
+// Sugerencias ya confirmadas u omitidas (no vuelven a aparecer) y las últimas calculadas.
+let suggestionStatus = new Map<string, "confirmed" | "dismissed">();
+let lastSuggestions = new Map<string, MeetingSuggestion>();
+const DAY = 86400000;
+const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms + Math.random() * ms * 0.5));
 const clone = <T>(v: T): T => structuredClone(v);
@@ -98,7 +104,10 @@ export const mockSource: DataSource = {
       organizerEmail: ME.email,
       agentIds: input.agentIds,
       insights: input.agentIds.map((agentId) => ({ agentId, status: "Preparing context", insight: null, actions: [], contextDocs: 0 })),
-      items: input.objectives.map((text) => ({ id: uid("i"), kind: "objective" as const, text, agentId: null, done: false })),
+      items: [
+        ...(input.prep ?? []).map((p) => ({ id: uid("i"), kind: "prep" as const, text: p.text, agentId: p.agentId, done: false })),
+        ...input.objectives.map((text) => ({ id: uid("i"), kind: "objective" as const, text, agentId: null, done: false })),
+      ],
       minutes: null,
       minutesSentAt: null,
       conversation: [],
@@ -304,9 +313,59 @@ export const mockSource: DataSource = {
     return definition(initiativeId);
   },
 
+  // ---------- Reuniones sugeridas ----------
+
+  async getSuggestions(weekStart) {
+    await wait(300);
+    const thisMonday = startOfWeek(new Date());
+    if (+startOfWeek(weekStart) !== +thisMonday + 7 * DAY) return []; // solo para la semana próxima
+    const inRange = (iso: string, from: number) => +new Date(iso) >= from && +new Date(iso) < from + 7 * DAY;
+    const candidates = buildCandidates({
+      weekKey: dateKey(weekStart),
+      currentWeek: store.meetings.filter((m) => inRange(m.startsAt, +thisMonday)),
+      nextWeek: store.meetings.filter((m) => inRange(m.startsAt, +weekStart)),
+      projects: store.definitions.map((d) => ({ initiative: store.initiatives.find((i) => i.id === d.initiativeId)!, decisions: d.decisions, questions: d.questions })),
+      rules: publicRules(),
+      now: new Date(),
+    });
+    const list = candidates
+      .filter((c) => !suggestionStatus.has(c.id))
+      .map(({ signature: _s, ...c }): MeetingSuggestion => ({ ...c, ...mockSuggestionContent({ ...c, signature: "" }) }));
+    lastSuggestions = new Map(list.map((s) => [s.id, s]));
+    return clone(list);
+  },
+
+  async confirmSuggestion(id) {
+    const s = lastSuggestions.get(id);
+    if (!s || suggestionStatus.has(id)) throw new Error("This suggestion is no longer available");
+    if (s.organizerEmail !== ME.email) {
+      const name = DIRECTORY.find((p) => p.email === s.organizerEmail)?.name ?? s.organizerEmail;
+      throw new Error(`Only the organizer (${name}) can confirm this meeting`);
+    }
+    const created = await this.createMeeting({
+      title: s.title,
+      initiativeId: s.initiativeId,
+      startsAt: s.startsAt,
+      endsAt: s.endsAt,
+      agentIds: s.agentIds,
+      participants: s.participants,
+      objectives: s.agenda.map((a) => a.text),
+      prep: prepFromPending(s.pending),
+    });
+    suggestionStatus.set(id, "confirmed");
+    return created;
+  },
+
+  async dismissSuggestion(id) {
+    await wait(200);
+    suggestionStatus.set(id, "dismissed");
+  },
+
   async resetDemo() {
     await wait(200);
     store = buildSeed();
     people = [...DIRECTORY];
+    suggestionStatus = new Map();
+    lastSuggestions = new Map();
   },
 };

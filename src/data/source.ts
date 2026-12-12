@@ -1,7 +1,7 @@
 // Contrato único de datos del frontend. La UI solo habla con `DataSource`;
 // cambiar de mock a Netlify es cambiar VITE_DATA_SOURCE, sin tocar componentes.
 
-import type { AgentTrace, Decision, Definition, InitiativeSummary, MeetingDetail, NewMeetingInput, OpenQuestion, Participant, QA, WeekData } from "../../shared/types";
+import type { AgentTrace, Decision, Definition, MeetingSuggestion, InitiativeSummary, MeetingDetail, NewMeetingInput, OpenQuestion, Participant, QA, WeekData } from "../../shared/types";
 import { httpSource } from "./httpSource";
 import { mockSource } from "./mockSource";
 
@@ -30,6 +30,10 @@ export interface DataSource {
   addScopeItem(initiativeId: string, text: string, inScope: boolean): Promise<Definition>;
   approveScope(initiativeId: string): Promise<Definition>;
   startPlanning(initiativeId: string): Promise<Definition>;
+  // Reuniones sugeridas para la semana próxima (a partir de los pendientes de esta semana).
+  getSuggestions(weekStart: Date): Promise<MeetingSuggestion[]>;
+  confirmSuggestion(id: string): Promise<MeetingDetail>;
+  dismissSuggestion(id: string): Promise<void>;
   resetDemo(): Promise<void>;
 }
 

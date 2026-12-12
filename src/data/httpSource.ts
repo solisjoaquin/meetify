@@ -38,6 +38,11 @@ export const httpSource: DataSource = {
   addScopeItem: (id, text, inScope) => call(`/projects/${id}/scope`, post({ text, inScope })),
   approveScope: (id) => call(`/projects/${id}/scope/approve`, post()),
   startPlanning: (id) => call(`/projects/${id}/phase`, post({ phase: "planning" })),
+  getSuggestions: (weekStart) => call(`/suggestions?week=${encodeURIComponent(weekStart.toISOString())}&tz=${tz()}`),
+  confirmSuggestion: (id) => call(`/suggestions/${id}/confirm`, post()),
+  dismissSuggestion: async (id) => {
+    await call(`/suggestions/${id}/dismiss`, post());
+  },
   resetDemo: async () => {
     await call(`/demo/reset`, post({ tz: tz() }));
   },

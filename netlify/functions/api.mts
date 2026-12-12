@@ -26,6 +26,11 @@
 //   POST   /api/decisions/:id/review              { status: "approved" | "discarded" }
 //   POST   /api/meetings/:id/questions            { text, blocking }
 //   POST   /api/questions/:id/resolve             { resolution }
+//
+//   Reuniones sugeridas (semana próxima, a partir de los pendientes):
+//   GET    /api/suggestions?week=<ISO lunes>&tz=<offset min>
+//   POST   /api/suggestions/:id/confirm
+//   POST   /api/suggestions/:id/dismiss
 
 import type { Config } from "@netlify/functions";
 import type { NewMeetingInput } from "../../shared/types";
@@ -55,6 +60,19 @@ export default async (req: Request) => {
     if (parts[0] === "people" && method === "GET") return json(await repo.listPeople());
 
     if (parts[0] === "rules" && method === "GET") return json(await repo.listRules());
+
+    if (parts[0] === "suggestions") {
+      if (!parts[1] && method === "GET") {
+        const week = new Date(url.searchParams.get("week") ?? "");
+        if (Number.isNaN(+week)) return fail(400, "Missing week");
+        return json(await agents.suggestionsForWeek(week, Number(url.searchParams.get("tz") ?? 0)));
+      }
+      if (parts[1] && parts[2] === "confirm" && method === "POST") return json(await agents.confirmSuggestion(parts[1]), 201);
+      if (parts[1] && parts[2] === "dismiss" && method === "POST") {
+        await agents.dismissSuggestion(parts[1]);
+        return json({ ok: true });
+      }
+    }
 
     // ---- Proyecto / definición ----
     if (parts[0] === "projects" && parts[1]) {
@@ -201,7 +219,9 @@ export default async (req: Request) => {
     return fail(404, "Route not found");
   } catch (e) {
     console.error(e);
-    return fail(500, e instanceof Error ? e.message : "Unexpected error");
+    const message = e instanceof Error ? e.message : "Unexpected error";
+    const status = /^Only the organizer/.test(message) ? 403 : /no longer available|already (confirmed|reviewed)/.test(message) ? 409 : 500;
+    return fail(status, message);
   }
 };
 

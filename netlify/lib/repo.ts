@@ -4,7 +4,9 @@ import { getDatabase } from "@netlify/database";
 import { computeReadiness } from "../../shared/definition";
 import type { SeedRule } from "../../shared/rules";
 import { AGENT_PERSONAS, DIRECTORY, ME, buildSeed } from "../../shared/seed";
+import type { WeekMeeting } from "../../shared/suggestions";
 import type {
+  MeetingSuggestion,
   AgentTrace,
   BusinessRule,
   Decision,
@@ -227,6 +229,8 @@ export async function createMeeting(input: NewMeetingInput): Promise<string> {
       );
     for (const agentId of input.agentIds)
       await client.query(`INSERT INTO meeting_agents (meeting_id, agent_id) VALUES ($1, $2)`, [meetingId, agentId]);
+    for (const [i, p] of (input.prep ?? []).entries())
+      await client.query(`INSERT INTO meeting_items (id, meeting_id, kind, text, agent_id, position) VALUES ($1, $2, 'prep', $3, $4, $5)`, [id("i"), meetingId, p.text, p.agentId, i]);
     for (const [i, text] of input.objectives.entries())
       await client.query(`INSERT INTO meeting_items (id, meeting_id, kind, text, position) VALUES ($1, $2, 'objective', $3, $4)`, [id("i"), meetingId, text, i]);
     await client.query("COMMIT");
@@ -252,6 +256,7 @@ export async function resetDemo(now = new Date(), utcOffsetMin = 0) {
   const client = await db.pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query("DELETE FROM meeting_suggestions");
     await client.query("DELETE FROM decisions");
     await client.query("DELETE FROM open_questions");
     await client.query("DELETE FROM scope_items");
@@ -466,4 +471,62 @@ export async function setPhase(initiativeId: string, phase: Definition["phase"])
 export async function meetingOrganizer(meetingId: string): Promise<string | null> {
   const [r] = await db.sql<Row>`SELECT organizer_email FROM meetings WHERE id = ${meetingId}`;
   return r ? String(r.organizer_email ?? ME.email) : null;
+}
+
+// ---------- Reuniones sugeridas ----------
+
+/** Reuniones de un rango con sus ítems: insumo para detectar pendientes. */
+export async function meetingsWithItems(from: Date, to: Date): Promise<WeekMeeting[]> {
+  const rows = await db.sql<Row>`
+    SELECT m.id, m.title, m.initiative_id, m.starts_at, m.ends_at, m.organizer_email, m.participants,
+      COALESCE((SELECT json_agg(agent_id ORDER BY agent_id) FROM meeting_agents ma WHERE ma.meeting_id = m.id), '[]') AS agent_ids,
+      COALESCE((SELECT json_agg(json_build_object('id', it.id, 'kind', it.kind, 'text', it.text, 'agentId', it.agent_id, 'done', it.done) ORDER BY it.position)
+        FROM meeting_items it WHERE it.meeting_id = m.id), '[]') AS items
+    FROM meetings m
+    WHERE m.starts_at >= ${from} AND m.starts_at < ${to}
+    ORDER BY m.starts_at`;
+  return rows.map((r) => ({
+    id: String(r.id),
+    title: String(r.title),
+    initiativeId: String(r.initiative_id),
+    startsAt: iso(r.starts_at),
+    endsAt: iso(r.ends_at),
+    organizerEmail: String(r.organizer_email ?? ME.email),
+    participants: json<Participant[]>(r.participants, []),
+    agentIds: json<string[]>(r.agent_ids, []),
+    items: json<MeetingItem[]>(r.items, []),
+  }));
+}
+
+export interface SuggestionRow {
+  id: string;
+  status: "suggested" | "confirmed" | "dismissed";
+  signature: string;
+  payload: MeetingSuggestion;
+}
+
+export async function listSuggestionRows(weekKey: string): Promise<SuggestionRow[]> {
+  const rows = await db.sql<Row>`SELECT id, status, signature, payload FROM meeting_suggestions WHERE week_key = ${weekKey}`;
+  return rows.map((r) => ({ id: String(r.id), status: r.status as SuggestionRow["status"], signature: String(r.signature), payload: json<MeetingSuggestion>(r.payload, null as never) }));
+}
+
+export async function getSuggestionRow(id: string): Promise<SuggestionRow | null> {
+  const [r] = await db.sql<Row>`SELECT id, status, signature, payload FROM meeting_suggestions WHERE id = ${id}`;
+  return r ? { id: String(r.id), status: r.status as SuggestionRow["status"], signature: String(r.signature), payload: json<MeetingSuggestion>(r.payload, null as never) } : null;
+}
+
+/** Guarda (o actualiza) una sugerencia vigente. Las ya confirmadas u omitidas no se tocan. */
+export async function saveSuggestion(s: MeetingSuggestion, weekKey: string, signature: string) {
+  await db.sql`
+    INSERT INTO meeting_suggestions (id, initiative_id, week_key, signature, payload)
+    VALUES (${s.id}, ${s.initiativeId}, ${weekKey}, ${signature}, ${JSON.stringify(s)}::jsonb)
+    ON CONFLICT (id) DO UPDATE SET signature = EXCLUDED.signature, payload = EXCLUDED.payload, updated_at = now()
+    WHERE meeting_suggestions.status = 'suggested'`;
+}
+
+export async function decideSuggestion(id: string, status: "confirmed" | "dismissed", by: string, meetingId: string | null) {
+  const [r] = await db.sql<Row>`
+    UPDATE meeting_suggestions SET status = ${status}, decided_by = ${by}, decided_at = now(), meeting_id = ${meetingId}, updated_at = now()
+    WHERE id = ${id} AND status = 'suggested' RETURNING id`;
+  if (!r) throw new Error("This suggestion was already confirmed or skipped");
 }

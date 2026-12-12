@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { startOfWeek } from "../shared/seed";
-import type { WeekData } from "../shared/types";
+import type { MeetingSuggestion, WeekData } from "../shared/types";
 import { MeetingModal } from "./components/MeetingModal";
 import { AgentRulesModal } from "./components/Definition";
+import { SuggestionModal } from "./components/SuggestionModal";
 import { NewMeetingModal } from "./components/NewMeetingModal";
 import { Sidebar } from "./components/Sidebar";
 import { WeekGrid } from "./components/WeekGrid";
-import { Chevron, Logo, Search } from "./components/Icons";
+import { Chevron, Logo, Search, Spark } from "./components/Icons";
 import { data } from "./data/source";
 import { addDays, isoWeek, weekTitle } from "./lib/format";
 
@@ -20,6 +21,8 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [rulesFor, setRulesFor] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<MeetingSuggestion[]>([]);
+  const [openSuggestion, setOpenSuggestion] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -41,6 +44,8 @@ export default function App() {
       const viewed = await data.getWeek(monday);
       setWeek(viewed);
       setThisWeek(+monday === +current ? viewed : await data.getWeek(current));
+      // Sugerencias para la semana próxima: se cargan siempre, para avisar desde la semana actual.
+      data.getSuggestions(addDays(current, 7)).then(setSuggestions, () => setSuggestions([]));
     } catch (e) {
       toast(e instanceof Error ? e.message : "Couldn't load the week", "error");
     }
@@ -69,6 +74,10 @@ export default function App() {
     toast("Demo reset");
   }
 
+  const currentMonday = startOfWeek(now);
+  const nextMonday = addDays(currentMonday, 7);
+  const viewingNext = +monday === +nextMonday;
+  const activeSuggestion = suggestions.find((s) => s.id === openSuggestion);
   const agents = week?.agents ?? thisWeek?.agents ?? [];
   const rules = week?.rules ?? thisWeek?.rules ?? [];
   const rulesAgent = agents.find((a) => a.id === rulesFor);
@@ -94,13 +103,24 @@ export default function App() {
 
       <div className="body">
         <Sidebar agents={agents} meetings={thisWeek?.meetings ?? []} now={now} onOpen={setOpenId} onAssign={assign}
-          ruleCount={(id) => rules.filter((r) => r.agentId === id).length} onShowRules={setRulesFor} />
+          ruleCount={(id) => rules.filter((r) => r.agentId === id).length} onShowRules={setRulesFor}
+          suggestionCount={suggestions.length} onShowSuggestions={() => setMonday(nextMonday)} />
 
         <main className="main">
           <div className="week-head">
             <div>
               <span className="eyebrow">Week {isoWeek(monday)}</span>
               <h1>{weekTitle(monday)}</h1>
+              {+monday === +currentMonday && suggestions.length > 0 && (
+                <button className="sug-hint" onClick={() => setMonday(nextMonday)}>
+                  <Spark color="#1F5E45" /> {suggestions.length} {suggestions.length === 1 ? "meeting" : "meetings"} suggested for next week <span aria-hidden>→</span>
+                </button>
+              )}
+              {viewingNext && suggestions.length > 0 && (
+                <p className="sug-sub">
+                  <Spark color="#1F5E45" /> {suggestions.length} suggested {suggestions.length === 1 ? "meeting" : "meetings"} based on last week's pending work. Open one to confirm or skip it.
+                </p>
+              )}
             </div>
             <div className="week-controls">
               <div className="segmented" role="tablist">
@@ -113,10 +133,35 @@ export default function App() {
               <button className="icon-btn" aria-label="Next week" onClick={() => setMonday(addDays(monday, 7))}><Chevron /></button>
             </div>
           </div>
-          <WeekGrid monday={monday} meetings={week?.meetings ?? null} agents={agents} now={now} query={query} onOpen={setOpenId} />
+          <WeekGrid monday={monday} meetings={week?.meetings ?? null} agents={agents} now={now} query={query} onOpen={setOpenId}
+            suggestions={viewingNext ? suggestions : []} onOpenSuggestion={setOpenSuggestion} />
         </main>
       </div>
 
+      {activeSuggestion && (
+        <SuggestionModal suggestion={activeSuggestion} agents={agents} rules={rules} onClose={() => setOpenSuggestion(null)}
+          onConfirm={async () => {
+            try {
+              const m = await data.confirmSuggestion(activeSuggestion.id);
+              setOpenSuggestion(null);
+              toast("Meeting confirmed · added to the calendar");
+              await load();
+              setOpenId(m.id);
+            } catch (e) {
+              toast(e instanceof Error ? e.message : "Couldn't confirm the meeting", "error");
+            }
+          }}
+          onDismiss={async () => {
+            try {
+              await data.dismissSuggestion(activeSuggestion.id);
+              setOpenSuggestion(null);
+              toast("Suggestion skipped · it won't be suggested again this week");
+              await load();
+            } catch (e) {
+              toast(e instanceof Error ? e.message : "Couldn't skip the suggestion", "error");
+            }
+          }} />
+      )}
       {rulesAgent && <AgentRulesModal agent={rulesAgent} rules={rules} onClose={() => setRulesFor(null)} />}
       {openId && <MeetingModal meetingId={openId} agents={agents} rules={rules} now={now} onClose={() => setOpenId(null)} onChanged={load} toast={toast} />}
       {creating && week && (

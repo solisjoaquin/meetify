@@ -404,3 +404,43 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ctx-h2 { font-family: var(--font); font-weight: 700; font-size: 12px; color: var(--green); text-transform: uppercase; letter-spacing: .06em; margin: 10px 0 2px; }
 .ctx-label { font-weight: 700; color: var(--ink); margin-top: 4px; }
 .ctx-gap { height: 6px; }
+
+/* ---------- Reuniones sugeridas ---------- */
+/* Se distinguen de las reales: borde punteado, fondo rayado claro, ícono y etiqueta "Suggested". */
+.ev.suggested { --ev-bg: #fff; background: repeating-linear-gradient(135deg, #fff 0 7px, #F0F6F2 7px 14px); border: 1.5px dashed #6E9C86; box-shadow: none; }
+.ev.suggested:hover { border-color: var(--green); border-style: solid; box-shadow: 0 4px 12px rgba(31,94,69,.15); }
+.ev.suggested .ev-title { color: #1F4D3A; font-style: italic; }
+.sug-label { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--green); text-transform: uppercase; font-size: 10px; letter-spacing: .06em; }
+.sug-label svg, .ev-line svg { width: 11px; height: 11px; vertical-align: -1px; }
+
+.sug-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 10px; border-radius: 999px; border: 1.5px dashed #6E9C86; background: #F6FAF8; color: var(--green); font-size: 13px; font-weight: 600; }
+.sug-hint:hover { border-style: solid; }
+.sug-hint svg { width: 13px; height: 13px; }
+.sug-sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.sug-sub svg { width: 13px; height: 13px; }
+
+.sug-modal { width: min(760px, 100%); height: auto; max-height: 100%; }
+.sug-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1.5px dashed #6E9C86; color: var(--green); font-weight: 600; font-size: 12px; background: #F6FAF8; }
+.sug-tag svg { width: 12px; height: 12px; }
+.sug-body { padding: 22px 32px; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; }
+.sug-why { padding: 14px 16px; border-radius: 12px; background: repeating-linear-gradient(135deg, #F8FBF9 0 8px, #F1F7F3 8px 16px); border: 1px solid #DCE9E1; }
+.sug-why p { margin: 6px 0 4px; font-size: 15px; line-height: 22px; font-weight: 500; }
+.sug-why small { font-size: 12px; color: var(--muted); }
+.sug-agenda { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.sug-agenda li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; line-height: 20px; }
+.sug-agenda li:last-child { border-bottom: 0; }
+.sug-num { width: 22px; height: 22px; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+.sug-text { flex: 1; min-width: 0; }
+.sug-lead { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.sug-pending { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sug-p { display: flex; gap: 12px; align-items: flex-start; }
+.sug-p p { margin: 0; font-size: 14px; line-height: 20px; }
+.sug-p small { font-size: 12px; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.sug-kind { flex-shrink: 0; width: 128px; padding: 3px 0; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 1px; background: #EEF1EF; color: #4A5A52; }
+.sug-kind.k-blocking { background: #F8E7E4; color: #A3362A; }
+.sug-kind.k-conflict { background: #FBEEEC; color: #7E2A20; }
+.sug-kind.k-decision { background: #FBF3E2; color: #7A5A1E; }
+.sug-who { display: flex; gap: 32px; flex-wrap: wrap; }
+.sug-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sug-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--snow); font-size: 13px; font-weight: 500; }
+.sug-person { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
